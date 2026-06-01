@@ -1,0 +1,284 @@
+DROP DATABASE IF EXISTS proveedoresb2b;
+
+CREATE DATABASE proveedoresb2b;
+USE proveedoresb2b;
+
+-- INFORMACION DE LAS PERSONAS DE CONTACTO DE LAS EMPRESAS
+CREATE TABLE personaContacto (
+idPerContacto INT PRIMARY KEY AUTO_INCREMENT,
+dni VARCHAR(9) NOT NULL UNIQUE,
+nombre VARCHAR(100) NOT NULL,
+prApellido VARCHAR(100) NOT NULL,
+sgApellido VARCHAR(100) NOT NULL,
+cargo VARCHAR(100) NOT NULL,
+email VARCHAR(100) NOT NULL,
+telefono VARCHAR(20) NOT NULL,
+idEmpresa INT NOT NULL -- FK
+);
+
+-- INFORMACION DE LOS ADMINISTRADORES
+CREATE TABLE administrador (
+idAdministrador INT PRIMARY KEY AUTO_INCREMENT,
+contraseña VARCHAR(255) NOT NULL
+);
+
+-- INFORMACION DE LOS USUARIOS DE LAS EMPRESAS
+CREATE TABLE usuario (
+idUsuario INT PRIMARY KEY AUTO_INCREMENT,
+contraseña VARCHAR(255) NOT NULL,
+idEmpresa INT NOT NULL -- FK
+);
+
+-- INFORMACION DE LOS MANTENIMIENTOS REALIZADOS POR LOS ADMINISTRADORES A LOS USUARIOS
+CREATE TABLE mantenimientoAdminUsuario (
+idMantenimiento INT PRIMARY KEY AUTO_INCREMENT,
+fecha DATETIME NOT NULL,
+descripcion VARCHAR(500),
+idAdministrador INT NOT NULL, -- FK
+idUsuario INT NOT NULL -- FK
+);
+
+-- INFORMACION DE LA EMPRESA
+CREATE  TABLE empresa (
+idEmpresa INT PRIMARY KEY AUTO_INCREMENT,
+cif VARCHAR(9) NOT NULL,
+razonSocial VARCHAR(200) NOT NULL,
+nombre VARCHAR(100) NOT NULL,
+email VARCHAR(100) NOT NULL,
+telefono VARCHAR(20) NOT NULL,
+descripcion VARCHAR(500) NOT NULL,
+ranking INT NOT NULL,
+urlWeb VARCHAR(200) NOT NULL, 
+urlArchivosMultimedia VARCHAR(200) NOT NULL,
+enlaceMicrosite VARCHAR(200),
+idSector INT NOT NULL, -- FK,
+idCnae INT NOT NULL, -- FK
+idDireccion INT NOT NULL -- FK 
+);
+
+-- INFORMACION DE LOS MANTENIMIENTOS REALIZADOS POR LOS ADMINISTRADORES A LAS EMPRESAS
+CREATE TABLE mantenimientoAdminEmpresa (
+idMantenimiento INT PRIMARY KEY AUTO_INCREMENT,
+fecha DATETIME NOT NULL,
+descripcion VARCHAR(500),
+idAdministrador INT NOT NULL, -- FK
+idEmpresa INT NOT NULL -- FK
+);
+
+-- INFORMACION DE LAS CUOTAS
+CREATE TABLE cuota (
+idCuota INT PRIMARY KEY AUTO_INCREMENT,
+precio DECIMAL(10,2) NOT NULL,
+tipo ENUM('Basica', 'Premium', 'PremiumPlus') NOT NULL,
+periodicidad ENUM('Anual', 'Semestral', 'Trimestral', 'Mensual', 'Semanal') NOT NULL
+);
+
+-- INFORMACION DE LAS GESTIONES POR PARTE DE LOS ADMINISTRADORES A LAS CUOTAS
+CREATE TABLE gestionAdminCuota (
+idGestion INT PRIMARY KEY AUTO_INCREMENT,
+fecha DATETIME NOT NULL,
+descripcion VARCHAR(500),
+idAdministrador INT NOT NULL, -- FK
+idCuota INT NOT NULL -- FK
+);
+
+-- INFORMACIÓN DEL ESTADO DE LAS FACTURAS
+CREATE TABLE estadoFactura (
+    idEstadoFactura INT PRIMARY KEY AUTO_INCREMENT,
+    estado VARCHAR(20) NOT NULL,
+    descripcion VARCHAR(200) NOT NULL, 
+    fechaCambio DATETIME NOT NULL, -- Fecha y hora del cambio de estado (p.ej. de Pendiente a Anulada)ç
+    comentarios VARCHAR(500) -- Notas p.ej del motivo de anulación
+);
+
+-- INFORMACION DE LAS FACTURAS
+CREATE TABLE factura (
+idFactura INT PRIMARY KEY AUTO_INCREMENT,
+fecha DATETIME NOT NULL,
+precio DECIMAL(10,2) NOT NULL,
+idEmpresa INT NOT NULL, -- FK
+idCuota INT NOT NULL, -- FK
+idEstadoFactura INT NOT NULL -- FK
+);
+
+-- INFORMACIÓN DE LA DIRECCIÓN DE LAS EMPRESAS
+CREATE TABLE direccion (
+idDireccion INT PRIMARY KEY AUTO_INCREMENT,
+calle VARCHAR(150) NOT NULL,
+codigoPostal VARCHAR(10) NOT NULL,
+idLocalidad INT NOT NULL -- FK
+);
+
+-- INFORMACIÓN DE LA LOCALIDAD EN LA QUE SE ENCUENTRA LA DIRECCIÓN
+CREATE TABLE localidad (
+idLocalidad INT PRIMARY KEY AUTO_INCREMENT,
+nombre VARCHAR(100) NOT NULL,
+idProvincia INT NOT NULL -- FK
+);
+
+-- INFORMACIÓN DE LA PROVINCIA EN LA QUE SE ENCUENTRA LA LOCALIDAD
+CREATE TABLE provincia (
+idProvincia INT PRIMARY KEY AUTO_INCREMENT,
+nombre VARCHAR(100) NOT NULL
+);
+
+
+-- INFORMACIÓN DEL SECTOR AL QUE PERTENECE LA EMPRESA
+CREATE TABLE sector (
+idSector INT PRIMARY KEY AUTO_INCREMENT,
+nombreSector VARCHAR(100) NOT NULL
+);
+
+-- INFORMACIÓN DEL CNAE ATRIBUIDO A LAS EMPRESAS
+CREATE TABLE cnae (
+idCnae INT PRIMARY KEY AUTO_INCREMENT,
+descripcion VARCHAR(200) NOT NULL
+);
+
+-- INFORMACIÓN DE LOS LIKES QUE UNA EMPRESA LE DA A OTRAS
+CREATE TABLE likes (
+idLike INT PRIMARY KEY AUTO_INCREMENT,
+fechaLike DATETIME NOT NULL,
+idEmpresa1 INT NOT NULL,  -- FK
+idEmpresa2 INT NOT NULL  -- FK
+);
+
+-- INFORMACIÓN DE LOS MATCHES QUE UNA EMPRESA HACE 
+-- CON OTRA AL DARSE LIKE MUTUAMENTE
+CREATE TABLE matches (
+idMatch INT PRIMARY KEY AUTO_INCREMENT,
+fechaMatch DATETIME NOT NULL,
+idEmpresa1 INT NOT NULL,  -- FK
+idEmpresa2 INT NOT NULL  -- FK
+);
+
+-- INFORMACIÓN DE LAS COLABORACIONES QUE PUEDEN 
+-- SURGIR ENTRE DOS EMPRESAS QUE HAN HECHO MATCH
+CREATE TABLE colaboracion (
+idColaboracion INT PRIMARY KEY AUTO_INCREMENT,
+fechaInicio DATETIME NOT NULL,
+fechaFin DATETIME,
+descripcion VARCHAR(500) NOT NULL,
+idMatch INT NOT NULL  -- FK
+);
+
+
+--  --------- CLAVES FORÁNEAS ----------------
+
+-- personaContacto <=> empresa
+ALTER TABLE personaContacto ADD CONSTRAINT FK_personaContactoEmpresa 
+	FOREIGN KEY (idEmpresa) REFERENCES empresa(idEmpresa);
+    
+-- usuario <=> empresa
+ALTER TABLE usuario ADD CONSTRAINT FK_usuarioEmpresa 
+	FOREIGN KEY (idEmpresa) REFERENCES empresa(idEmpresa);
+    
+-- mantenimientoUsuario <=> admin ('ON DELETE CASCADE' para mantener la integridad si se elimina un administrador.)
+ALTER TABLE mantenimientoAdminUsuario ADD CONSTRAINT FK_mantenimientoAdminUsuarioAdmin 
+	FOREIGN KEY (idAdministrador) REFERENCES administrador(idAdministrador) ON DELETE CASCADE;
+    
+-- mantenimientoUsuario <=> usuario   ('ON DELETE CASCADE' para mantener la integridad si se elimina un usuario.)
+ALTER TABLE mantenimientoAdminUsuario ADD CONSTRAINT FK_mantenimientoAdminUsuarioUsuario 
+	FOREIGN KEY (idUsuario) REFERENCES usuario(idUsuario) ON DELETE CASCADE;
+
+-- empresa <=> sector
+ALTER TABLE empresa ADD CONSTRAINT FK_empresaSector 
+	FOREIGN KEY (idSector) REFERENCES sector(idSector);
+
+-- empresa <=> cnae
+ALTER TABLE empresa ADD CONSTRAINT FK_empresaCNAE 
+	FOREIGN KEY (idCnae) REFERENCES cnae(idCnae);
+
+-- empresa <=> direccion
+ALTER TABLE empresa ADD CONSTRAINT FK_empresaDireccion 
+	FOREIGN KEY (idDireccion) REFERENCES direccion(idDireccion);
+
+-- mantenimientoEmpresa <=> admin  ('ON DELETE CASCADE' para mantener la integridad si se elimina un administrador.)
+ALTER TABLE mantenimientoAdminEmpresa ADD CONSTRAINT FK_mantenimientoAdminEmpresaAdmin 
+	FOREIGN KEY (idAdministrador) REFERENCES administrador(idAdministrador) ON DELETE CASCADE;
+    
+-- mantenimientoEmpresa <=> empresa    ('ON DELETE CASCADE' para mantener la integridad si se elimina una empresa.)
+ALTER TABLE mantenimientoAdminEmpresa ADD CONSTRAINT FK_mantenimientoAdminEmpresaEmpresa
+	FOREIGN KEY (idEmpresa) REFERENCES empresa(idEmpresa) ON DELETE CASCADE;
+
+-- gestionAdminCuota <=> admin 
+ALTER TABLE gestionAdminCuota ADD CONSTRAINT FK_gestionAdminCuotaAdmin 
+	FOREIGN KEY (idAdministrador) REFERENCES administrador(idAdministrador);
+    
+-- gestionAdminCuota <=> cuota   
+ALTER TABLE gestionAdminCuota ADD CONSTRAINT FK_gestionAdminCuotaCuota
+	FOREIGN KEY (idCuota) REFERENCES cuota(idCuota);
+    
+-- factura <=> empresa
+ALTER TABLE factura ADD CONSTRAINT FK_facturaEmpresa
+	FOREIGN KEY (idEmpresa) REFERENCES empresa(idEmpresa);
+    
+-- factura <=> cuota    
+ALTER TABLE factura ADD CONSTRAINT FK_facturaCuota
+	FOREIGN KEY (idCuota) REFERENCES cuota(idCuota);
+    
+-- factura <=> estadoFactura    
+ALTER TABLE factura ADD CONSTRAINT FK_facturaEstadoFactura
+	FOREIGN KEY (idEstadoFactura) REFERENCES estadoFactura(idEstadoFactura);    
+    
+-- direccion <=> localidad
+ALTER TABLE direccion ADD CONSTRAINT FK_direccionLocalidad
+	FOREIGN KEY (idLocalidad) REFERENCES localidad(idLocalidad);
+    
+-- localidad <=> provincia
+ALTER TABLE localidad ADD CONSTRAINT FK_localidadProvincia
+	FOREIGN KEY (idProvincia) REFERENCES provincia(idProvincia);
+    
+-- likes <=> empresa (empresa que da like)
+ALTER TABLE likes ADD CONSTRAINT FK_likesEmpresa1 
+	FOREIGN KEY (idEmpresa1) REFERENCES empresa(idEmpresa);
+
+-- likes <=> empresa (empresa que recibe like)
+ALTER TABLE likes ADD CONSTRAINT FK_likesEmpresa2 
+FOREIGN KEY (idEmpresa2) REFERENCES empresa(idEmpresa);
+
+-- matches <=> empresa (empresa 1 del match)
+ALTER TABLE matches ADD CONSTRAINT FK_matchesEmpresa1 
+	FOREIGN KEY (idEmpresa1) REFERENCES empresa(idEmpresa);
+
+-- matches <=> empresa (empresa 2 del match)
+ALTER TABLE matches ADD CONSTRAINT FK_matchesEmpresa2 
+	FOREIGN KEY (idEmpresa2) REFERENCES empresa(idEmpresa);
+
+-- colaboracion <=> matches
+ALTER TABLE colaboracion ADD CONSTRAINT FK_colaboracionMatches 
+	FOREIGN KEY (idMatch) REFERENCES matches(idMatch); 
+
+
+--  ---------- RESTRICCIONES ----------
+
+-- Evita que una empresa se de like a si misma
+ALTER TABLE likes ADD CONSTRAINT CHK_empresaLikes 
+	CHECK (idEmpresa1 <> idEmpresa2); 
+    
+-- Evita duplicados para que una empresa no pueda dar más de un like a otra empresa
+ALTER TABLE likes ADD CONSTRAINT UNQ_empresaLikes
+	UNIQUE (idEmpresa1, idEmpresa2);
+
+-- Evita que una empresa haga match consigo misma
+ALTER TABLE matches ADD CONSTRAINT CHK_empresaMatches 
+	CHECK (idEmpresa1 <> idEmpresa2); 
+
+-- Evita duplicados para que una empresa no pueda hacer más de un match con otra 
+-- empresa (una vez hagan match, podran hacer todas las colaboraciones que quieran
+ALTER TABLE matches ADD CONSTRAINT UNQ_empresaMatches
+	UNIQUE (idEmpresa1, idEmpresa2);
+
+
+-- ---------- INDICES ---------
+
+-- Índices para la tabla `mantenimientoAdminEmpresa`
+ALTER TABLE mantenimientoAdminEmpresa ADD INDEX idx_idAdministrador (idAdministrador);
+ALTER TABLE mantenimientoAdminEmpresa ADD INDEX idx_idEmpresa (idEmpresa);
+
+-- Índices para la tabla `mantenimientoAdminUsuario`
+ALTER TABLE mantenimientoAdminUsuario ADD INDEX idx_idAdministrador (idAdministrador);
+ALTER TABLE mantenimientoAdminUsuario ADD INDEX idx_idUsuario (idUsuario);
+
+-- Índices para la tabla `colaboracion`
+ALTER TABLE colaboracion ADD INDEX idx_idMatch (idMatch);
